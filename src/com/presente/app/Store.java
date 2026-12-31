@@ -51,7 +51,8 @@ class Store {
         String raw = prefs(c).getString("phrases", null);
         if (raw == null) {
             addKnown(out);
-            prefs(c).edit().putInt("set", 6).apply();
+            addFranco(out);
+            prefs(c).edit().putInt("set", 7).apply();
             save(c, out);
             return out;
         }
@@ -71,6 +72,7 @@ class Store {
         if (prefs(c).getInt("set", 1) < 4) useKnown(c, out);
         if (prefs(c).getInt("set", 1) < 5) dropTrivial(c, out);
         if (prefs(c).getInt("set", 1) < 6) dropSources(c, out);
+        if (prefs(c).getInt("set", 1) < 7) { addFranco(out); prefs(c).edit().putInt("set", 7).apply(); save(c, out); }
         return out;
     }
 
@@ -167,6 +169,31 @@ class Store {
         out.add(new Phrase("Variá el tono y el ritmo al hablar.", 5, true));
         out.add(new Phrase("Ordenar la información trae claridad.", 5, true));
         out.add(new Phrase("No se puede no comunicar.", 5, true));
+    }
+
+    /** Versión 14: frases de los videos de Franco Pisso. */
+    private static void addFranco(List<Phrase> out) {
+        out.add(new Phrase("El olvido es un insulto silencioso.", 0, true));
+        out.add(new Phrase("Llamá a la gente por su nombre.", 0, true));
+        out.add(new Phrase("La gente no recuerda lo que dijiste, sino cómo la hiciste sentir.", 0, true));
+        out.add(new Phrase("Poné al otro en el centro un rato.", 0, true));
+        out.add(new Phrase("Que tu silencio valga tanto como tu palabra.", 1, true));
+        out.add(new Phrase("La mirada es un puente; el exceso, un muro.", 5, true));
+        out.add(new Phrase("Saber escuchar es dejar que el otro termine de desarrollarse.", 5, true));
+        out.add(new Phrase("Hablá sobre percepciones.", 5, true));
+        out.add(new Phrase("Contexto, combinación y congruencia.", 5, true));
+        out.add(new Phrase("No sos tan importante para los demás.", 4, true));
+        out.add(new Phrase("Tenele más miedo a seguir como estás.", 4, true));
+        out.add(new Phrase("No sos una nota: sos lo que hiciste para llegar.", 4, true));
+        out.add(new Phrase("Uno se arrepiente de lo que no hace.", 3, true));
+        out.add(new Phrase("Preparate antes de que llegue la oportunidad.", 3, true));
+        out.add(new Phrase("No digas que lo vas a hacer: hacelo y después contalo.", 3, true));
+        out.add(new Phrase("Dejá que tus logros hablen por vos.", 3, true));
+        out.add(new Phrase("Vestite para lo que querés generar.", 6, true));
+        out.add(new Phrase("Dejá de hablar mal de los demás.", 6, true));
+        out.add(new Phrase("No hace falta tener ganas para hacerlo.", 7, true));
+        out.add(new Phrase("Entrená la cabeza haciendo cosas difíciles.", 7, true));
+        out.add(new Phrase("Dejá el teléfono y aburrite.", 7, true));
     }
 
     /** Saca las frases que había escrito la app (no las del usuario) y pone las conocidas. */
