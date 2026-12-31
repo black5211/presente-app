@@ -479,11 +479,6 @@ class Painter {
         p.setAlpha((int) (255 * in));
         float bar = w * 0.14f * in;
         c.drawRect(w / 2f - bar / 2, y - size - lh * 0.45f, w / 2f + bar / 2, y - size - lh * 0.45f + w * 0.01f, p);
-        p.setTextSize(size * 0.42f);
-        p.setTextAlign(Paint.Align.CENTER);
-        c.drawText(Store.CATS[cat], w / 2f, y - size - lh * 0.75f, p);
-        p.setTextAlign(Paint.Align.LEFT);
-        p.setTextSize(size);
 
         int n = 0;
         for (List<String> l : lines) {

@@ -20,8 +20,7 @@ public class PhraseWidget extends AppWidgetProvider {
         for (int i = 0; i < Math.min(list.size(), 25); i++) {
             Store.Phrase p = list.get((start + 1 + i) % list.size());
             RemoteViews item = new RemoteViews(c.getPackageName(), R.layout.widget_item);
-            item.setTextViewText(R.id.cat, Store.CATS[p.cat]);
-            item.setTextColor(R.id.cat, Store.COLORS[p.cat]);
+            item.setViewVisibility(R.id.cat, 8); // 8 = oculto: se muestra solo la frase
             item.setTextViewText(R.id.text, p.text);
             v.addView(R.id.flipper, item);
         }

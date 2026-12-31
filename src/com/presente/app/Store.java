@@ -51,7 +51,7 @@ class Store {
         String raw = prefs(c).getString("phrases", null);
         if (raw == null) {
             addKnown(out);
-            prefs(c).edit().putInt("set", 5).apply();
+            prefs(c).edit().putInt("set", 6).apply();
             save(c, out);
             return out;
         }
@@ -70,6 +70,7 @@ class Store {
         if (prefs(c).getInt("set", 1) < 2) upgrade(c, out);
         if (prefs(c).getInt("set", 1) < 4) useKnown(c, out);
         if (prefs(c).getInt("set", 1) < 5) dropTrivial(c, out);
+        if (prefs(c).getInt("set", 1) < 6) dropSources(c, out);
         return out;
     }
 
@@ -150,22 +151,22 @@ class Store {
     /** Versión 11: solo ideas conocidas, con su origen. */
     private static void addKnown(List<Phrase> out) {
         out.add(new Phrase("Hecho es mejor que perfecto.", 6, true));
-        out.add(new Phrase("La regla de los dos minutos.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Nunca falles dos veces seguidas.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Sistemas antes que metas.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Cada acción es un voto por quién querés ser.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Mejorá un 1% cada día.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Primera ley: hacelo obvio.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Segunda ley: hacelo atractivo.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Tercera ley: hacelo fácil.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Cuarta ley: hacelo satisfactorio.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Después de lo que ya hago, sumo lo nuevo.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Diseñá tu entorno.\nHábitos atómicos", 7, true));
-        out.add(new Phrase("Improvisar no alcanza: prepará.\nIdea de Franco Pisso", 5, true));
-        out.add(new Phrase("Los detalles de más pierden a la gente.\nIdea de Franco Pisso", 5, true));
-        out.add(new Phrase("Variá el tono y el ritmo al hablar.\nIdea de Franco Pisso", 5, true));
-        out.add(new Phrase("Ordenar la información trae claridad.\nIdea de Franco Pisso", 5, true));
-        out.add(new Phrase("No se puede no comunicar.\nPaul Watzlawick", 5, true));
+        out.add(new Phrase("La regla de los dos minutos.", 7, true));
+        out.add(new Phrase("Nunca falles dos veces seguidas.", 7, true));
+        out.add(new Phrase("Sistemas antes que metas.", 7, true));
+        out.add(new Phrase("Cada acción es un voto por quién querés ser.", 7, true));
+        out.add(new Phrase("Mejorá un 1% cada día.", 7, true));
+        out.add(new Phrase("Hacelo obvio.", 7, true));
+        out.add(new Phrase("Hacelo atractivo.", 7, true));
+        out.add(new Phrase("Hacelo fácil.", 7, true));
+        out.add(new Phrase("Hacelo satisfactorio.", 7, true));
+        out.add(new Phrase("Después de lo que ya hago, sumo lo nuevo.", 7, true));
+        out.add(new Phrase("Diseñá tu entorno.", 7, true));
+        out.add(new Phrase("Improvisar no alcanza: prepará.", 5, true));
+        out.add(new Phrase("Los detalles de más pierden a la gente.", 5, true));
+        out.add(new Phrase("Variá el tono y el ritmo al hablar.", 5, true));
+        out.add(new Phrase("Ordenar la información trae claridad.", 5, true));
+        out.add(new Phrase("No se puede no comunicar.", 5, true));
     }
 
     /** Saca las frases que había escrito la app (no las del usuario) y pone las conocidas. */
@@ -187,6 +188,15 @@ class Store {
         for (int i = list.size() - 1; i >= 0; i--)
             if (list.get(i).photo == null && gone.contains(list.get(i).text)) list.remove(i);
         prefs(c).edit().putInt("set", 5).apply();
+        save(c, list);
+    }
+
+    /** Versión 13: deja solo la frase, sin autor ni libro. */
+    private static void dropSources(Context c, List<Phrase> list) {
+        for (Phrase p : list)
+            p.text = p.text.replaceAll("\\n(Hábitos atómicos|Idea de Franco Pisso|Paul Watzlawick)$", "")
+                    .replaceAll("^(Primera|Segunda|Tercera|Cuarta) ley: h", "H");
+        prefs(c).edit().putInt("set", 6).apply();
         save(c, list);
     }
 
