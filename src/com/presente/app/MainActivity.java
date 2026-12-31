@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Store.migrateScene(this);
         if (state != null) { pending = state.getInt("pending", -1); waiting = state.getInt("waiting"); }
         new java.io.File(getFilesDir(), "photo").delete();
         getWindow().setStatusBarColor(0xFF0B0F2B);

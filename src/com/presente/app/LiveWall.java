@@ -1,5 +1,7 @@
 package com.presente.app;
 
+import android.app.WallpaperColors;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -32,6 +34,13 @@ public class LiveWall extends WallpaperService {
         private final Runnable frame = new Runnable() {
             public void run() { paint(); }
         };
+
+        /** Android pregunta los colores del fondo: se le indica que es oscuro, para que use letras claras. */
+        public WallpaperColors onComputeColors() {
+            Bitmap dark = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
+            dark.eraseColor(0xFF0C1F33);
+            return WallpaperColors.fromBitmap(dark);
+        }
 
         @Override
         public void onCreate(SurfaceHolder holder) {

@@ -74,7 +74,7 @@ class Show {
         }
         loading = true;
         final String uri = wanted;
-        final int effect = next++ % 4;
+        final int effect = next++ % 12;
         new Thread(new Runnable() {
             public void run() {
                 Slide loaded = null;

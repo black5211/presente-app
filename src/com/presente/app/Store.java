@@ -12,13 +12,35 @@ class Store {
     static final String[] CATS = {"PERSONAS", "FAMILIA Y AMIGOS", "TRABAJO", "OBJETIVOS", "PARA MÍ", "COMUNICACIÓN", "MI FORMA DE SER"};
     static final int[] COLORS = {0xFFFF7A9A, 0xFFFFB84D, 0xFF4DE1FF, 0xFFC9F31D, 0xFFC7A6FF, 0xFF5CF2B8, 0xFFFFE066};
     static final String[] SCENES = {"Aurora", "Nieve", "Noche", "Cancha", "Mis fotos",
-            "Playa de noche", "Playa al atardecer", "Aurora boreal", "Medusas de colores", "Islas flotantes"};
+            "Playa de noche", "Playa al atardecer", "Aurora boreal", "Medusas de colores", "Islas flotantes",
+            "Playa de día", "Amanecer", "Globos de día", "Automático según la hora"};
     static final String[] TIMES = {"Cada vez que miro el celu", "Cada 1 hora", "Cada 3 horas", "Cada 12 horas", "Una vez por día"};
     static final long[] MILLIS = {0L, 3600000L, 10800000L, 43200000L, 86400000L};
 
     static class Phrase {
         String text, photo; int cat; boolean on;
         Phrase(String t, int c, boolean o) { text = t; cat = c; on = o; }
+    }
+
+    static final int AUTO = 13;
+
+    /** Al pasar a la versión 8 se activa el modo según la hora, salvo que use sus fotos. */
+    static void migrateScene(Context c) {
+        SharedPreferences s = prefs(c);
+        if (s.getBoolean("auto8", false)) return;
+        SharedPreferences.Editor e = s.edit().putBoolean("auto8", true);
+        if (s.getInt("scene", 0) != 4) e.putInt("scene", AUTO);
+        e.apply();
+    }
+
+    /** Paisaje que corresponde a esta hora; dentro de cada momento va rotando cada media hora. */
+    static int byHour() {
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        int[] options = hour >= 5 && hour < 8 ? new int[]{11}          // amanecer
+                : hour >= 8 && hour < 17 ? new int[]{10, 12}            // día
+                : hour >= 17 && hour < 20 ? new int[]{6, 9}             // atardecer
+                : new int[]{5, 7, 8};                                   // noche
+        return options[(int) (System.currentTimeMillis() / 1800000L % options.length)];
     }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("presente", Context.MODE_PRIVATE); }
@@ -65,6 +87,7 @@ class Store {
 
     /** Frase que toca mostrar; avanza si ya pasó el tiempo elegido o si se fuerza. */
     static Phrase current(Context c, boolean force, boolean looked) {
+        migrateScene(c);
         List<Phrase> list = active(c);
         SharedPreferences s = prefs(c);
         int i = s.getInt("index", 0);

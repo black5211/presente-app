@@ -10,7 +10,7 @@ import java.io.InputStream;
 
 /** Paisajes en bucle: cuadros guardados dentro de la app, 20 por segundo. */
 class Loop {
-    static final String[] FOLDERS = {"noche", "tarde", "aurora", "medusas", "islas"};
+    static final String[] FOLDERS = {"noche", "tarde", "aurora", "medusas", "islas", "dia", "amanecer", "globos"};
     private static final int FRAMES = 120, FPS = 20;
     private final Context context;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);

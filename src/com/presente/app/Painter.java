@@ -3,6 +3,9 @@ package com.presente.app;
 import android.graphics.Path;
 import android.os.SystemClock;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Rect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
@@ -35,9 +38,11 @@ class Painter {
 
     void draw(Canvas c, int w, int h, float t, float since, int scene, String text, int cat, int position, Show show) {
         float where = position == 0 ? 0.30f : position == 1 ? 0.52f : 0.70f;
+        if (scene == Store.AUTO) scene = Store.byHour();
         if (scene == 4 && show != null && show.current != null) {
             float faceY = drawShow(c, w, h, t, show);
-            if (faceY >= 0) where = faceY < h * 0.5f ? 0.71f : 0.24f;
+            if (show.current.effect % 3 == 1) where = 0.76f;
+            else if (faceY >= 0) where = faceY < h * 0.5f ? 0.71f : 0.24f;
             p.setShader(new LinearGradient(0, h * (where - 0.2f), 0, h * where, 0x00000000, 0x80000000, Shader.TileMode.CLAMP));
             c.drawRect(0, h * (where - 0.2f), w, h * where, p);
             p.setShader(new LinearGradient(0, h * where, 0, h * (where + 0.2f), 0x80000000, 0x00000000, Shader.TileMode.CLAMP));
@@ -57,6 +62,10 @@ class Painter {
         else if (scene == 2) drawNight(c, w, h, t);
         else if (scene == 3) drawCourt(c, w, h, t);
         else drawAurora(c, w, h, t);
+        // Franja oscura arriba: la hora del celular se lee mejor sobre cualquier fondo.
+        p.setShader(new LinearGradient(0, 0, 0, h * 0.32f, 0x99000000, 0x00000000, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h * 0.32f, p);
+        p.setShader(null);
         drawPhrase(c, w, h, t, since, text, cat, where);
         drawBursts(c, w, t);
     }
@@ -134,6 +143,7 @@ class Painter {
     }
 
     private float drawSlide(Canvas c, int w, int h, float t, float age, Show.Slide s) {
+        if (s.effect % 3 == 1 && loop != null) return drawCard(c, w, h, t, age, s);
         float bw = s.bmp.getWidth(), bh = s.bmp.getHeight();
         float[] cam = camera(s, age);
         float k = Math.max(w / bw, h / bh) * cam[2];
@@ -161,7 +171,15 @@ class Painter {
         }
         p.setColor(0xFF000000);
         p.setFilterBitmap(true);
+        // Uno de cada tres pases lleva un revelado distinto: cine cálido o blanco y negro.
+        if (s.effect % 3 == 2) {
+            ColorMatrix look = new ColorMatrix();
+            if (s.effect % 2 == 0) look.setSaturation(0);
+            else look.set(new float[]{1.15f, 0, 0, 0, 6, 0, 1.03f, 0, 0, 0, 0, 0, 0.85f, 0, 4, 0, 0, 0, 1, 0});
+            p.setColorFilter(new ColorMatrixColorFilter(look));
+        }
         c.drawBitmapMesh(s.bmp, COLS, ROWS, mesh, 0, null, 0, p);
+        p.setColorFilter(null);
 
         // Barrido de luz que cruza la escena.
         float sweep = ((t % 5f) / 2.2f) * (w + h) - w * 0.4f;
@@ -187,6 +205,42 @@ class Painter {
         }
         c.restore();
         return faceY;
+    }
+
+    /** La foto como una instantánea que flota sobre el paisaje de la hora. */
+    private float drawCard(Canvas c, int w, int h, float t, float age, Show.Slide s) {
+        loop.draw(c, w, h, t, Store.byHour() - 5);
+        float in = ease(age / 1.4f);
+        float cw = w * 0.76f, inner = cw * 0.9f, ih = inner * 1.15f, border = (cw - inner) / 2;
+        float cx = w / 2f, cy = h * 0.42f + (float) Math.sin(t * 0.9f) * h * 0.008f + (1 - in) * h * 0.5f;
+        float left = cx - cw / 2, top = cy - (ih + border * 4) / 2;
+        int bw = s.bmp.getWidth(), bh = s.bmp.getHeight();
+        float[] f = s.faces.isEmpty() ? null : s.faces.get(0);
+        // Recorte 1:1,15 centrado en la cara, con un acercamiento lento.
+        float zoom = 1.02f + 0.1f * ease(age / 12f);
+        float sw = Math.min(bw, bh / 1.15f) / zoom, sh = sw * 1.15f;
+        float sx = clamp((f == null ? 0.5f : f[0]) * bw - sw / 2, 0, bw - sw);
+        float sy = clamp((f == null ? 0.5f : f[1]) * bh - sh * 0.45f, 0, bh - sh);
+        c.save();
+        c.rotate(3f * (float) Math.sin(t * 0.5f) + (1 - in) * 25, cx, cy);
+        p.setColor(0x55000000);
+        c.drawRect(left + border, top + border * 1.5f, left + cw + border, top + ih + border * 4.5f, p);
+        p.setColor(0xFFFDFBF5);
+        c.drawRect(left, top, left + cw, top + ih + border * 4, p);
+        p.setColor(0xFF000000);
+        p.setFilterBitmap(true);
+        c.drawBitmap(s.bmp, new Rect((int) sx, (int) sy, (int) (sx + sw), (int) (sy + sh)),
+                new RectF(left + border, top + border, left + border + inner, top + border + ih), p);
+        p.setColor(0xAAFFE9A8);
+        c.drawRect(cx - cw * 0.14f, top - border * 0.8f, cx + cw * 0.14f, top + border * 1.1f, p);
+        for (int i = 0; i < 3; i++) heart(c, cx + (i - 1) * border * 3, top + ih + border * 2.5f, border * (0.55f + 0.1f * (float) Math.sin(t * 3 + i)), 0xFFFF5C8A);
+        c.restore();
+        for (int i = 0; i < 14; i++) {
+            float a = t * 0.3f + i * 0.45f;
+            star(c, cx + cw * 0.62f * (float) Math.cos(a), cy + ih * 0.66f * (float) Math.sin(a),
+                    w * 0.022f * (float) Math.abs(Math.sin(t * 2 + i)) * in, 0xFFFFE08A);
+        }
+        return cy;
     }
 
     /** Anillo de estrellas girando alrededor de la cara. */
