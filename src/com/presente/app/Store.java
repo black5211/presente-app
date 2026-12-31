@@ -1,0 +1,104 @@
+package com.presente.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Frases y ajustes, guardados en el teléfono. */
+class Store {
+    static final String[] CATS = {"PERSONAS", "FAMILIA Y AMIGOS", "TRABAJO", "OBJETIVOS", "PARA MÍ", "COMUNICACIÓN", "MI FORMA DE SER"};
+    static final int[] COLORS = {0xFFFF7A9A, 0xFFFFB84D, 0xFF4DE1FF, 0xFFC9F31D, 0xFFC7A6FF, 0xFF5CF2B8, 0xFFFFE066};
+    static final String[] SCENES = {"Aurora", "Nieve", "Noche", "Cancha", "Mis fotos"};
+    static final String[] TIMES = {"Cada vez que miro el celu", "Cada 1 hora", "Cada 3 horas", "Cada 12 horas", "Una vez por día"};
+    static final long[] MILLIS = {0L, 3600000L, 10800000L, 43200000L, 86400000L};
+
+    static class Phrase {
+        String text, photo; int cat; boolean on;
+        Phrase(String t, int c, boolean o) { text = t; cat = c; on = o; }
+    }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("presente", Context.MODE_PRIVATE); }
+
+    static List<Phrase> load(Context c) {
+        List<Phrase> out = new ArrayList<Phrase>();
+        String raw = prefs(c).getString("phrases", null);
+        if (raw == null) {
+            addPrinciples(out);
+            prefs(c).edit().putInt("set", 2).apply();
+            save(c, out);
+            return out;
+        }
+        try {
+            JSONArray a = new JSONArray(raw);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Phrase p = new Phrase(o.getString("t"), o.getInt("c"), o.getBoolean("on"));
+                p.photo = o.optString("p", null);
+                out.add(p);
+            }
+        } catch (Exception e) {
+            android.util.Log.e("Presente", "frases", e);
+            return out;
+        }
+        if (prefs(c).getInt("set", 1) < 2) upgrade(c, out);
+        return out;
+    }
+
+    static void save(Context c, List<Phrase> list) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Phrase p : list) a.put(new JSONObject().put("t", p.text).put("c", p.cat).put("on", p.on).put("p", p.photo));
+        } catch (Exception e) { android.util.Log.e("Presente", "guardar", e); }
+        prefs(c).edit().putString("phrases", a.toString()).apply();
+    }
+
+    static List<Phrase> active(Context c) {
+        List<Phrase> out = new ArrayList<Phrase>();
+        for (Phrase p : load(c)) if (p.on) out.add(p);
+        if (out.isEmpty()) out.add(new Phrase("Agregá tu primera frase en Presente.", 4, true));
+        return out;
+    }
+
+    /** Frase que toca mostrar; avanza si ya pasó el tiempo elegido o si se fuerza. */
+    static Phrase current(Context c, boolean force, boolean looked) {
+        List<Phrase> list = active(c);
+        SharedPreferences s = prefs(c);
+        int i = s.getInt("index", 0);
+        long last = s.getLong("changed", 0), now = System.currentTimeMillis();
+        long every = MILLIS[s.getInt("every", 0)];
+        boolean due = every == 0 ? looked && now - last > 20000 : now - last >= every;
+        if (last == 0) s.edit().putLong("changed", now).apply();
+        else if (force || due) { i++; s.edit().putInt("index", i).putLong("changed", now).apply(); }
+        return list.get(i % list.size());
+    }
+
+    private static void addPrinciples(List<Phrase> out) {
+        out.add(new Phrase("Escuchá para entender, no para contestar.\nSi ya estás armando tu respuesta, dejaste de escuchar.", 5, true));
+        out.add(new Phrase("Notá antes de que te pidan.\nFrío, sed, incomodidad: mirá qué le pasa al otro.", 6, true));
+        out.add(new Phrase("El silencio también comunica.\nAntes de reaccionar, respirá. No todo pide respuesta ya.", 5, true));
+        out.add(new Phrase("Curiosidad antes que juicio.\nPreguntá cómo lo ve el otro y bancate la respuesta.", 6, true));
+        out.add(new Phrase("Ordená la idea antes de hablar.\nSi no entra en una frase, todavía no está clara.", 5, true));
+        out.add(new Phrase("Hacé lo que dijiste.\nLa confianza se arma con cosas chicas cumplidas.", 6, true));
+        out.add(new Phrase("Menos detalle, más claridad.\nDecí lo esencial y dejá lugar para que pregunten.", 5, true));
+        out.add(new Phrase("La calma se entrena.\nEntre lo que pasa y lo que hacés hay un espacio. Usalo.", 6, true));
+        out.add(new Phrase("Naturalidad antes que perfección.\nCuando se ve forzado, la conexión se pierde.", 5, true));
+        out.add(new Phrase("Agradecé en voz alta.\nLo bueno que pensás de alguien, decíselo.", 6, true));
+        out.add(new Phrase("Hablale a quien tenés enfrente.\nUn alumno, un amigo y un sponsor no escuchan igual.", 5, true));
+        out.add(new Phrase("Sos lo que repetís.\nNo esperes tener ganas: empezá chico, pero empezá.", 6, true));
+        out.add(new Phrase("Un gesto solo no dice todo.\nNo adivines lo que piensa: preguntale.", 5, true));
+        out.add(new Phrase("Corregí sin lastimar.\nHablá de lo que hizo, no de cómo es.", 5, true));
+    }
+
+    /** De la versión anterior: saca los ejemplos, deja lo que escribió el usuario y suma los principios. */
+    private static void upgrade(Context c, List<Phrase> list) {
+        List<Integer> samples = java.util.Arrays.asList(-1974935803, 642449787, -280772964, 304822072, -704843772);
+        for (int i = list.size() - 1; i >= 0; i--)
+            if (samples.contains(list.get(i).text.hashCode()) && list.get(i).photo == null) list.remove(i);
+        addPrinciples(list);
+        prefs(c).edit().putInt("set", 2).apply();
+        save(c, list);
+    }
+}
