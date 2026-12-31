@@ -94,6 +94,9 @@ public class MainActivity extends Activity {
         root.addView(button("Actualizar", 0xFF4DE1FF, 0xFF111111, new View.OnClickListener() {
             public void onClick(View v) { Updater.check(MainActivity.this); }
         }));
+        try {
+            root.addView(label("Tenés la versión " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName, 13, 0xFFA9AFD6));
+        } catch (Exception e) { android.util.Log.e("Presente", "versión", e); }
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xFF0B0F2B);
         scroll.addView(root);
