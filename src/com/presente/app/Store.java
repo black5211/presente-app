@@ -50,9 +50,8 @@ class Store {
         List<Phrase> out = new ArrayList<Phrase>();
         String raw = prefs(c).getString("phrases", null);
         if (raw == null) {
-            addPrinciples(out);
-            addMore(out);
-            prefs(c).edit().putInt("set", 3).apply();
+            addKnown(out);
+            prefs(c).edit().putInt("set", 4).apply();
             save(c, out);
             return out;
         }
@@ -69,11 +68,7 @@ class Store {
             return out;
         }
         if (prefs(c).getInt("set", 1) < 2) upgrade(c, out);
-        if (prefs(c).getInt("set", 1) < 3) {
-            addMore(out);
-            prefs(c).edit().putInt("set", 3).apply();
-            save(c, out);
-        }
+        if (prefs(c).getInt("set", 1) < 4) useKnown(c, out);
         return out;
     }
 
@@ -149,6 +144,47 @@ class Store {
         out.add(new Phrase("Decí «y» en lugar de «pero».\nEl «pero» borra todo lo que dijiste antes.", 5, true));
         out.add(new Phrase("Mirá quién quedó afuera.\nSumalo a la charla con una pregunta simple.", 0, true));
         out.add(new Phrase("Anotá lo que cumplís.\nVer la cadena da ganas de no cortarla.", 7, true));
+    }
+
+    /** Versión 11: solo ideas conocidas, con su origen. */
+    private static void addKnown(List<Phrase> out) {
+        out.add(new Phrase("Hecho es mejor que perfecto.", 6, true));
+        out.add(new Phrase("La regla de los dos minutos.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Nunca falles dos veces seguidas.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Sistemas antes que metas.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Cada acción es un voto por quién querés ser.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Mejorá un 1% cada día.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Primera ley: hacelo obvio.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Segunda ley: hacelo atractivo.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Tercera ley: hacelo fácil.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Cuarta ley: hacelo satisfactorio.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Después de lo que ya hago, sumo lo nuevo.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Diseñá tu entorno.\nHábitos atómicos", 7, true));
+        out.add(new Phrase("Improvisar no alcanza: prepará.\nIdea de Franco Pisso", 5, true));
+        out.add(new Phrase("Los detalles de más pierden a la gente.\nIdea de Franco Pisso", 5, true));
+        out.add(new Phrase("Variá el tono y el ritmo al hablar.\nIdea de Franco Pisso", 5, true));
+        out.add(new Phrase("Ordenar la información trae claridad.\nIdea de Franco Pisso", 5, true));
+        out.add(new Phrase("Tenemos dos orejas y una sola boca.", 5, true));
+        out.add(new Phrase("No se puede no comunicar.\nPaul Watzlawick", 5, true));
+        out.add(new Phrase("No es qué decís, sino cómo lo decís.", 5, true));
+        out.add(new Phrase("La práctica hace al maestro.", 2, true));
+        out.add(new Phrase("El que mucho abarca, poco aprieta.", 2, true));
+        out.add(new Phrase("Menos es más.", 6, true));
+        out.add(new Phrase("Gota a gota se llena el vaso.", 6, true));
+        out.add(new Phrase("Se cosecha lo que se siembra.", 6, true));
+    }
+
+    /** Saca las frases que había escrito la app (no las del usuario) y pone las conocidas. */
+    private static void useKnown(Context c, List<Phrase> list) {
+        List<Phrase> old = new ArrayList<Phrase>();
+        addPrinciples(old);
+        addMore(old);
+        for (int i = list.size() - 1; i >= 0; i--)
+            for (Phrase p : old)
+                if (list.get(i).photo == null && list.get(i).text.equals(p.text)) { list.remove(i); break; }
+        addKnown(list);
+        prefs(c).edit().putInt("set", 4).apply();
+        save(c, list);
     }
 
     /** De la versión anterior: saca los ejemplos, deja lo que escribió el usuario y suma los principios. */
