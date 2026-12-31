@@ -51,7 +51,7 @@ class Store {
         String raw = prefs(c).getString("phrases", null);
         if (raw == null) {
             addKnown(out);
-            prefs(c).edit().putInt("set", 4).apply();
+            prefs(c).edit().putInt("set", 5).apply();
             save(c, out);
             return out;
         }
@@ -69,6 +69,7 @@ class Store {
         }
         if (prefs(c).getInt("set", 1) < 2) upgrade(c, out);
         if (prefs(c).getInt("set", 1) < 4) useKnown(c, out);
+        if (prefs(c).getInt("set", 1) < 5) dropTrivial(c, out);
         return out;
     }
 
@@ -164,14 +165,7 @@ class Store {
         out.add(new Phrase("Los detalles de más pierden a la gente.\nIdea de Franco Pisso", 5, true));
         out.add(new Phrase("Variá el tono y el ritmo al hablar.\nIdea de Franco Pisso", 5, true));
         out.add(new Phrase("Ordenar la información trae claridad.\nIdea de Franco Pisso", 5, true));
-        out.add(new Phrase("Tenemos dos orejas y una sola boca.", 5, true));
         out.add(new Phrase("No se puede no comunicar.\nPaul Watzlawick", 5, true));
-        out.add(new Phrase("No es qué decís, sino cómo lo decís.", 5, true));
-        out.add(new Phrase("La práctica hace al maestro.", 2, true));
-        out.add(new Phrase("El que mucho abarca, poco aprieta.", 2, true));
-        out.add(new Phrase("Menos es más.", 6, true));
-        out.add(new Phrase("Gota a gota se llena el vaso.", 6, true));
-        out.add(new Phrase("Se cosecha lo que se siembra.", 6, true));
     }
 
     /** Saca las frases que había escrito la app (no las del usuario) y pone las conocidas. */
@@ -184,6 +178,15 @@ class Store {
                 if (list.get(i).photo == null && list.get(i).text.equals(p.text)) { list.remove(i); break; }
         addKnown(list);
         prefs(c).edit().putInt("set", 4).apply();
+        save(c, list);
+    }
+
+    /** Versión 12: saca los dichos que el usuario consideró triviales. */
+    private static void dropTrivial(Context c, List<Phrase> list) {
+        List<String> gone = java.util.Arrays.asList("Tenemos dos orejas y una sola boca.", "No es qué decís, sino cómo lo decís.", "La práctica hace al maestro.", "El que mucho abarca, poco aprieta.", "Menos es más.", "Gota a gota se llena el vaso.", "Se cosecha lo que se siembra.");
+        for (int i = list.size() - 1; i >= 0; i--)
+            if (list.get(i).photo == null && gone.contains(list.get(i).text)) list.remove(i);
+        prefs(c).edit().putInt("set", 5).apply();
         save(c, list);
     }
 
