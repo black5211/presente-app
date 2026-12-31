@@ -9,8 +9,8 @@ import java.util.List;
 
 /** Frases y ajustes, guardados en el teléfono. */
 class Store {
-    static final String[] CATS = {"PERSONAS", "FAMILIA Y AMIGOS", "TRABAJO", "OBJETIVOS", "PARA MÍ", "COMUNICACIÓN", "MI FORMA DE SER"};
-    static final int[] COLORS = {0xFFFF7A9A, 0xFFFFB84D, 0xFF4DE1FF, 0xFFC9F31D, 0xFFC7A6FF, 0xFF5CF2B8, 0xFFFFE066};
+    static final String[] CATS = {"PERSONAS", "FAMILIA Y AMIGOS", "TRABAJO", "OBJETIVOS", "PARA MÍ", "COMUNICACIÓN", "MI FORMA DE SER", "HÁBITOS"};
+    static final int[] COLORS = {0xFFFF7A9A, 0xFFFFB84D, 0xFF4DE1FF, 0xFFC9F31D, 0xFFC7A6FF, 0xFF5CF2B8, 0xFFFFE066, 0xFFFF8A5C};
     static final String[] SCENES = {"Aurora", "Nieve", "Noche", "Cancha", "Mis fotos",
             "Playa de noche", "Playa al atardecer", "Aurora boreal", "Medusas de colores", "Islas flotantes",
             "Playa de día", "Amanecer", "Globos de día", "Automático según la hora",
@@ -51,7 +51,8 @@ class Store {
         String raw = prefs(c).getString("phrases", null);
         if (raw == null) {
             addPrinciples(out);
-            prefs(c).edit().putInt("set", 2).apply();
+            addMore(out);
+            prefs(c).edit().putInt("set", 3).apply();
             save(c, out);
             return out;
         }
@@ -68,6 +69,11 @@ class Store {
             return out;
         }
         if (prefs(c).getInt("set", 1) < 2) upgrade(c, out);
+        if (prefs(c).getInt("set", 1) < 3) {
+            addMore(out);
+            prefs(c).edit().putInt("set", 3).apply();
+            save(c, out);
+        }
         return out;
     }
 
@@ -115,6 +121,34 @@ class Store {
         out.add(new Phrase("Sos lo que repetís.\nNo esperes tener ganas: empezá chico, pero empezá.", 6, true));
         out.add(new Phrase("Un gesto solo no dice todo.\nNo adivines lo que piensa: preguntale.", 5, true));
         out.add(new Phrase("Corregí sin lastimar.\nHablá de lo que hizo, no de cómo es.", 5, true));
+    }
+
+    /** Versión 10: hábitos, comunicación y carácter. */
+    private static void addMore(List<Phrase> out) {
+        out.add(new Phrase("No subas la meta, mejorá el sistema.\nEl resultado lo decide lo que hacés un martes cualquiera.", 7, true));
+        out.add(new Phrase("Cada acción es un voto.\nPreguntate quién querés ser y votá por él hoy.", 7, true));
+        out.add(new Phrase("Primero validá, después resolvé.\nQuien se siente entendido recién ahí escucha.", 5, true));
+        out.add(new Phrase("Empezá por solo dos minutos.\nUna página, una serie, un clip. El resto viene solo.", 7, true));
+        out.add(new Phrase("La atención es un regalo caro.\nCelular boca abajo cuando alguien te habla.", 6, true));
+        out.add(new Phrase("Diseñá tu entorno.\nLo bueno a la vista; lo que te distrae, a tres pasos más.", 7, true));
+        out.add(new Phrase("Hacé la segunda pregunta.\nLa primera es cortesía. La segunda es interés.", 5, true));
+        out.add(new Phrase("Fallar una vez es un accidente.\nLa regla: nunca dos seguidas.", 7, true));
+        out.add(new Phrase("Contá la escena, no el resumen.\nDónde estabas, qué viste, qué sentiste. Ahí engancha.", 5, true));
+        out.add(new Phrase("Enganchá un hábito a otro.\nDespués del café, escribo una idea para un video.", 7, true));
+        out.add(new Phrase("En la cancha, una corrección por vez.\nTres juntas son ruido; una sola se aprende.", 2, true));
+        out.add(new Phrase("No confundas apurado con importante.\nLo que importa casi nunca grita.", 6, true));
+        out.add(new Phrase("Bajá la velocidad al final de la frase.\nQuien no se apura transmite seguridad.", 5, true));
+        out.add(new Phrase("Acordate de lo que te contaron.\nPreguntar por eso una semana después vale oro.", 0, true));
+        out.add(new Phrase("Mejorar un poco todos los días no se nota.\nHasta que un día se nota muchísimo.", 7, true));
+        out.add(new Phrase("Antes de opinar, preguntate para qué.\nTener razón y hacer bien no siempre coinciden.", 6, true));
+        out.add(new Phrase("Pedí lo que necesitás con claridad.\nLa indirecta deja al otro adivinando y a vos esperando.", 5, true));
+        out.add(new Phrase("No esperes la fecha para escribir.\nUn audio corto a los tuyos hoy sostiene la distancia.", 1, true));
+        out.add(new Phrase("Publicar le gana a perfeccionar.\nEl video que sale te enseña; el guardado, no.", 2, true));
+        out.add(new Phrase("Lo que te molesta del otro, miralo dos veces.\nA veces habla más de vos que de él.", 6, true));
+        out.add(new Phrase("Sumale algo que te guste a lo que te cuesta.\nTu podcast favorito, solo mientras entrenás.", 7, true));
+        out.add(new Phrase("Decí «y» en lugar de «pero».\nEl «pero» borra todo lo que dijiste antes.", 5, true));
+        out.add(new Phrase("Mirá quién quedó afuera.\nSumalo a la charla con una pregunta simple.", 0, true));
+        out.add(new Phrase("Anotá lo que cumplís.\nVer la cadena da ganas de no cortarla.", 7, true));
     }
 
     /** De la versión anterior: saca los ejemplos, deja lo que escribió el usuario y suma los principios. */
