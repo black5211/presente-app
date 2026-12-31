@@ -95,6 +95,17 @@ class Show {
         }).start();
     }
 
+    /** Carga una foto en el momento, para dibujar una imagen fija. */
+    void loadNow(String pinned) {
+        List<String> list = uris(context);
+        String uri = pinned != null ? pinned : list.isEmpty() ? null : list.get(new java.util.Random().nextInt(list.size()));
+        if (uri == null) return;
+        try {
+            current = load(uri);
+            changed = SystemClock.elapsedRealtime() - 6000;
+        } catch (Exception e) { android.util.Log.e("Presente", "no pude abrir " + uri, e); }
+    }
+
     private InputStream open(String uri) throws Exception {
         return context.getContentResolver().openInputStream(Uri.parse(uri));
     }

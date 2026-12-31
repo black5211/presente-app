@@ -37,6 +37,7 @@ public class LiveWall extends WallpaperService {
         public void onCreate(SurfaceHolder holder) {
             super.onCreate(holder);
             setTouchEventsEnabled(true);
+            painter.loop = new Loop(LiveWall.this);
         }
 
         private void refresh(boolean force, boolean looked) {

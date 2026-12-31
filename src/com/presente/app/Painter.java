@@ -25,6 +25,7 @@ class Painter {
 
     private final List<float[]> bursts = new ArrayList<float[]>();
     private final Path path = new Path();
+    Loop loop;
 
     /** Estallido de estrellas donde se toca la pantalla. */
     void burst(float x, float y, float t) {
@@ -41,6 +42,15 @@ class Painter {
             c.drawRect(0, h * (where - 0.2f), w, h * where, p);
             p.setShader(new LinearGradient(0, h * where, 0, h * (where + 0.2f), 0x80000000, 0x00000000, Shader.TileMode.CLAMP));
             c.drawRect(0, h * where, w, h * (where + 0.2f), p);
+            p.setShader(null);
+        }
+        else if (scene >= 5 && loop != null) {
+            loop.draw(c, w, h, t, scene - 5);
+            // Sombra suave detrás de la frase para que se lea sobre cualquier paisaje.
+            p.setShader(new LinearGradient(0, h * (where - 0.22f), 0, h * where, 0x00000000, 0x70000000, Shader.TileMode.CLAMP));
+            c.drawRect(0, h * (where - 0.22f), w, h * where, p);
+            p.setShader(new LinearGradient(0, h * where, 0, h * (where + 0.22f), 0x70000000, 0x00000000, Shader.TileMode.CLAMP));
+            c.drawRect(0, h * where, w, h * (where + 0.22f), p);
             p.setShader(null);
         }
         else if (scene == 1) drawSnow(c, w, h, t);

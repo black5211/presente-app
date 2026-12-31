@@ -11,7 +11,8 @@ import java.util.List;
 class Store {
     static final String[] CATS = {"PERSONAS", "FAMILIA Y AMIGOS", "TRABAJO", "OBJETIVOS", "PARA MÍ", "COMUNICACIÓN", "MI FORMA DE SER"};
     static final int[] COLORS = {0xFFFF7A9A, 0xFFFFB84D, 0xFF4DE1FF, 0xFFC9F31D, 0xFFC7A6FF, 0xFF5CF2B8, 0xFFFFE066};
-    static final String[] SCENES = {"Aurora", "Nieve", "Noche", "Cancha", "Mis fotos"};
+    static final String[] SCENES = {"Aurora", "Nieve", "Noche", "Cancha", "Mis fotos",
+            "Playa de noche", "Playa al atardecer", "Aurora boreal", "Medusas de colores", "Islas flotantes"};
     static final String[] TIMES = {"Cada vez que miro el celu", "Cada 1 hora", "Cada 3 horas", "Cada 12 horas", "Una vez por día"};
     static final long[] MILLIS = {0L, 3600000L, 10800000L, 43200000L, 86400000L};
 

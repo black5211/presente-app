@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (state != null) pending = state.getInt("pending", -1);
+        if (state != null) { pending = state.getInt("pending", -1); waiting = state.getInt("waiting"); }
         new java.io.File(getFilesDir(), "photo").delete();
         getWindow().setStatusBarColor(0xFF0B0F2B);
         LinearLayout root = column();
@@ -51,9 +51,18 @@ public class MainActivity extends Activity {
         pl.setMargins(0, dp(16), 0, dp(12));
         root.addView(preview, pl);
 
-        root.addView(button("Poner como fondo animado", 0xFFC9F31D, 0xFF111111, new View.OnClickListener() {
-            public void onClick(View v) { setWall(); }
+        root.addView(button("Activar mi fondo", 0xFFC9F31D, 0xFF111111, new View.OnClickListener() {
+            public void onClick(View v) {
+                LockJob.cancel(MainActivity.this);
+                toast("Si te pregunta, elegí \"Pantalla de inicio y bloqueo\".");
+                setWall();
+            }
         }));
+        root.addView(label("Se activa una vez y queda puesto, sin abrir la app.", 13, 0xFFA9AFD6));
+        root.addView(button("Mi bloqueo no cambió: poner frase ahí", 0xFF2A3166, 0xFFFFFFFF, new View.OnClickListener() {
+            public void onClick(View v) { setLock(); }
+        }));
+        root.addView(label("En el bloqueo queda una imagen fija con la frase, que cambia sola.", 13, 0xFFA9AFD6));
 
         root.addView(section("Animación"));
         scenes = spinner(Store.SCENES, "scene", 0);
@@ -93,6 +102,25 @@ public class MainActivity extends Activity {
         showList();
     }
 
+    private void setLock() {
+        toast("Poniendo la frase en el bloqueo…");
+        new Thread(new Runnable() {
+            public void run() {
+                String message;
+                try {
+                    LockJob.paint(getApplicationContext(), false);
+                    LockJob.schedule(getApplicationContext());
+                    message = "Listo: la frase ya está en tu bloqueo.";
+                } catch (Throwable e) {
+                    android.util.Log.e("Presente", "bloqueo", e);
+                    message = "Tu celular no me dejó cambiar el bloqueo.";
+                }
+                final String text = message;
+                runOnUiThread(new Runnable() { public void run() { toast(text); } });
+            }
+        }).start();
+    }
+
     private void setWall() {
         try {
             startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
@@ -103,36 +131,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static final int ASK = 7;
+    private int waiting;
+
     private void pick(int code, boolean many) {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
-        startActivityForResult(i, code);
+        // Android 13 en adelante usa un permiso distinto para las fotos.
+        String permission = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE";
+        waiting = code;
+        if (checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{permission}, ASK);
+        else openPicker(code);
+    }
+
+    private void openPicker(int code) {
+        startActivityForResult(new Intent(this, PickerActivity.class).putExtra("single", code == PICK_ONE), code);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != ASK) return;
+        if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) openPicker(waiting);
+        else toast("Sin permiso no puedo mostrar tus fotos. Activalo en Ajustes > Apps > Presente > Permisos.");
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putInt("pending", pending);
+        out.putInt("waiting", waiting);
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null) return;
-        List<Uri> picked = new ArrayList<Uri>();
-        ClipData clip = data.getClipData();
-        if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) picked.add(clip.getItemAt(i).getUri());
-        else if (data.getData() != null) picked.add(data.getData());
-        List<String> photos = Show.uris(this);
-        List<Store.Phrase> phrases = Store.load(this);
-        for (Uri u : picked) {
-            // Permiso permanente para leer la foto donde está, sin copiarla.
-            try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
-            catch (SecurityException e) { toast("Esa app no deja guardar la foto. Elegila desde Fotos o Archivos."); continue; }
-            if (request == PICK_ONE && pending >= 0 && pending < phrases.size()) phrases.get(pending).photo = u.toString();
-            else if (request == PICK && !photos.contains(u.toString()) && photos.size() < 100) photos.add(u.toString());
-        }
-        Show.saveUris(this, photos);
-        if (request == PICK_ONE) changed(phrases);
+        List<String> picked = data.getStringArrayListExtra("uris");
+        if (picked == null) return;
+        if (request == PICK_ONE) {
+            List<Store.Phrase> phrases = Store.load(this);
+            if (picked.isEmpty() || pending < 0 || pending >= phrases.size()) return;
+            phrases.get(pending).photo = picked.get(0);
+            changed(phrases);
+        } else if (request == PICK) Show.saveUris(this, picked);
         if (!picked.isEmpty()) {
             Store.prefs(this).edit().putInt("scene", 4).apply();
             scenes.setSelection(4);
@@ -144,7 +183,7 @@ public class MainActivity extends Activity {
         strip.removeAllViews();
         final List<String> photos = Show.uris(this);
         count.setText(photos.isEmpty() ? "Todavía no elegiste ninguna."
-                : photos.size() + (photos.size() == 1 ? " foto" : " fotos") + ". Tocá una para quitarla.");
+                : photos.size() + (photos.size() == 1 ? " foto" : " fotos") + ". Tocá una para cambiar la selección.");
         for (final String uri : photos) {
             final ImageView v = new ImageView(this);
             v.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -165,12 +204,7 @@ public class MainActivity extends Activity {
                 }
             }).start();
             v.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View view) {
-                    List<String> now = Show.uris(MainActivity.this);
-                    now.remove(uri);
-                    Show.saveUris(MainActivity.this, now);
-                    showPhotos();
-                }
+                public void onClick(View view) { pick(PICK, true); }
             });
         }
     }
@@ -322,6 +356,7 @@ public class MainActivity extends Activity {
         Preview(Context c) {
             super(c);
             show = new Show(c);
+            painter.loop = new Loop(c);
             setClipToOutline(true);
             setOutlineProvider(new android.view.ViewOutlineProvider() {
                 public void getOutline(View v, android.graphics.Outline o) {
@@ -347,5 +382,10 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         PhraseWidget.refresh(this);
+        // Si cambió cada cuánto rota la frase, se reprograma el bloqueo.
+        if (Store.prefs(this).getBoolean("lock", false)) {
+            long every = Store.MILLIS[Store.prefs(this).getInt("every", 0)];
+            if ((every == 0 ? 30 * 60000L : every) != Store.prefs(this).getLong("lockEvery", 0)) LockJob.schedule(this);
+        }
     }
 }
