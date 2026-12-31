@@ -3,7 +3,6 @@ package com.presente.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -170,8 +169,11 @@ public class Updater extends BroadcastReceiver {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            m.createNotificationChannel(new NotificationChannel("update", "Actualizaciones", NotificationManager.IMPORTANCE_HIGH));
-            m.notify(2, new Notification.Builder(c, "update")
+            // Los canales son de Android 8; se crean por reflexión porque se compila contra una versión anterior.
+            Class<?> channel = Class.forName("android.app.NotificationChannel");
+            Object updates = channel.getConstructor(String.class, CharSequence.class, int.class).newInstance("update", "Actualizaciones", 4);
+            NotificationManager.class.getMethod("createNotificationChannel", channel).invoke(m, updates);
+            m.notify(2, Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, "update")
                     .setSmallIcon(c.getApplicationInfo().icon)
                     .setContentTitle("Presente se actualizó (versión " + version + ")")
                     .setContentText("Tocá para abrirla.")
